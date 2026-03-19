@@ -13,23 +13,30 @@ function CustomerSearch() {
   const handleSearch = async (value) => {
     setQuery(value);
     if (value.length > 0) {
-      const data = await searchCustomers(value);
-      setResults(data);
+      try {
+        const data = await searchCustomers(value);
+        setResults(data);
+      } catch (err) {
+        setResults([]);
+      }
     } else {
       setResults([]);
     }
   };
 
   const handleAddCustomer = async () => {
-    const result = await createCustomer({
-      name: newName,
-      email: newEmail,
-      phone: newPhone,
-    });
+    if (!newName || !newEmail) {
+      setMessage({ type: 'error', text: 'Name and email are required' });
+      return;
+    }
 
-    if (result.error) {
-      setMessage({ type: 'error', text: result.error });
-    } else {
+    try {
+      const result = await createCustomer({
+        name: newName,
+        email: newEmail,
+        phone: newPhone,
+      });
+
       setMessage({ type: 'success', text: `Customer "${result.name}" added!` });
       setNewName('');
       setNewEmail('');
@@ -37,6 +44,8 @@ function CustomerSearch() {
       setShowAdd(false);
       // Refresh search
       if (query) handleSearch(query);
+    } catch (err) {
+      setMessage({ type: 'error', text: err.message });
     }
   };
 
@@ -85,8 +94,8 @@ function CustomerSearch() {
       )}
 
       {results.length > 0 ? (
-        results.map((customer, idx) => (
-          <div className="customer-card" key={idx}>
+        results.map((customer) => (
+          <div className="customer-card" key={customer.id}>
             <h3>{customer.name}</h3>
             <p>{customer.email} • {customer.phone}</p>
           </div>

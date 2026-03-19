@@ -1,20 +1,38 @@
 import React, { useState, useEffect } from 'react';
-import { fetchOrders, updateOrderStatus } from '../api';
+import { fetchOrders, cancelOrder } from '../api';
 
 function OrderList() {
   const [orders, setOrders] = useState([]);
   const [sortField, setSortField] = useState('created_at');
   const [sortDir, setSortDir] = useState('desc');
+  const [error, setError] = useState(null);
 
+  const loadOrders = async () => {
+    try {
+      const data = await fetchOrders();
+      setOrders(data);
+      setError(null);
+    } catch (err) {
+      setError(err.message);
+    }
+  };
 
   useEffect(() => {
-    fetchOrders().then(data => setOrders(data));
+    loadOrders();
   }, []);
 
-  const handleStatusChange = async (orderId, newStatus) => {
-    await updateOrderStatus(orderId, newStatus);
-    const data = await fetchOrders();
-    setOrders(data);
+  const handleCancel = async (order) => {
+    const confirmed = window.confirm(
+      `Are you sure you want to cancel Order #${order.id}?\n\nProduct: ${order.product_name}\nQuantity: ${order.quantity}\nTotal: ₹${parseFloat(order.total_amount).toLocaleString()}\n\nThis will restore the inventory.`
+    );
+    if (!confirmed) return;
+
+    try {
+      await cancelOrder(order.id);
+      await loadOrders();
+    } catch (err) {
+      alert('Failed to cancel order: ' + err.message);
+    }
   };
 
   const sortedOrders = [...orders].sort((a, b) => {
@@ -37,11 +55,14 @@ function OrderList() {
     }
   };
 
-  const statusOptions = ['pending', 'confirmed', 'shipped', 'delivered'];
+  const canCancel = (status) => ['pending', 'confirmed'].includes(status);
 
   return (
     <div className="order-list">
       <h2>Orders ({orders.length})</h2>
+
+      {error && <div className="message error">{error}</div>}
+
       <table className="order-table">
         <thead>
           <tr>
@@ -52,12 +73,12 @@ function OrderList() {
             <th onClick={() => handleSort('total_amount')} style={{ cursor: 'pointer' }}>Total</th>
             <th>Status</th>
             <th onClick={() => handleSort('created_at')} style={{ cursor: 'pointer' }}>Date</th>
+            <th>Actions</th>
           </tr>
         </thead>
         <tbody>
-          {/**/}
-          {sortedOrders.map((order, index) => (
-            <tr key={index}>
+          {sortedOrders.map((order) => (
+            <tr key={order.id}>
               <td>#{order.id}</td>
               <td>
                 <div>{order.customer_name}</div>
@@ -67,17 +88,23 @@ function OrderList() {
               <td>{order.quantity}</td>
               <td>₹{parseFloat(order.total_amount).toLocaleString()}</td>
               <td>
-                <select
-                  className="status-select"
-                  value={order.status}
-                  onChange={(e) => handleStatusChange(order.id, e.target.value)}
-                >
-                  {statusOptions.map((s) => (
-                    <option key={s} value={s}>{s}</option>
-                  ))}
-                </select>
+                <span className={`status-badge status-${order.status}`}>
+                  {order.status}
+                </span>
               </td>
               <td>{new Date(order.created_at).toLocaleDateString()}</td>
+              <td>
+                {canCancel(order.status) ? (
+                  <button
+                    className="cancel-btn"
+                    onClick={() => handleCancel(order)}
+                  >
+                    Cancel
+                  </button>
+                ) : (
+                  <span style={{ color: '#ccc', fontSize: '0.85rem' }}>—</span>
+                )}
+              </td>
             </tr>
           ))}
         </tbody>

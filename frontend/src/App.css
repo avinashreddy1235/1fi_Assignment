@@ -195,3 +195,21 @@ body {
   background: #f8d7da;
   color: #721c24;
 }
+
+.status-cancelled { background: #f5c6cb; color: #721c24; }
+
+.cancel-btn {
+  background: #dc3545;
+  color: white;
+  border: none;
+  padding: 0.3rem 0.75rem;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 0.8rem;
+  font-weight: 500;
+  transition: background 0.2s;
+}
+
+.cancel-btn:hover {
+  background: #c82333;
+}

@@ -12,17 +12,19 @@ function CreateOrder() {
 
   // Load customers and products
   useEffect(() => {
-    fetchCustomers().then(setCustomers);
-    fetchProducts().then(setProducts);
+    fetchCustomers().then(setCustomers).catch(() => {});
+    fetchProducts().then(setProducts).catch(() => {});
   }, []);
 
   const [selectedProductData, setSelectedProductData] = useState(null);
   useEffect(() => {
     if (selectedProduct) {
       const product = products.find(p => p.id === parseInt(selectedProduct));
-      setSelectedProductData(product);
+      setSelectedProductData(product || null);
+    } else {
+      setSelectedProductData(null);
     }
-  }, [products]); // Missing: selectedProduct
+  }, [products, selectedProduct]); // Fixed: added selectedProduct dependency
 
   const handleSubmit = async () => {
     if (!selectedCustomer || !selectedProduct || !address) {
@@ -30,22 +32,22 @@ function CreateOrder() {
       return;
     }
 
-    const result = await createOrder({
-      customer_id: parseInt(selectedCustomer),
-      product_id: parseInt(selectedProduct),
-      quantity: quantity,
-      shipping_address: address,
-    });
+    try {
+      const result = await createOrder({
+        customer_id: parseInt(selectedCustomer),
+        product_id: parseInt(selectedProduct),
+        quantity: quantity,
+        shipping_address: address,
+      });
 
-    if (result.error) {
-      setMessage({ type: 'error', text: result.error });
-    } else {
       setMessage({ type: 'success', text: `Order #${result.id} created successfully!` });
       setSelectedCustomer('');
       setSelectedProduct('');
       setQuantity(1);
       setAddress('');
       setSelectedProductData(null);
+    } catch (err) {
+      setMessage({ type: 'error', text: err.message });
     }
   };
 
